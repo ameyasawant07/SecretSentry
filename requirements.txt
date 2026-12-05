@@ -1,0 +1,18 @@
+# SecretSentry Requirements
+# ==============================================================================
+# 100% ZERO-COST / ZERO-DEPENDENCY POLICY
+#
+# SecretSentry is engineered strictly with the Python 3 Standard Library:
+#   - re (regular expressions engine)
+#   - argparse (CLI parsing)
+#   - pathlib & os (cross-platform filesystem traversal)
+#   - json (JSON reports)
+#   - html (XSS-safe report rendering)
+#   - unittest (automated test suite)
+#   - datetime & time (scan timestamping and benchmarking)
+#   - math & collections (Shannon entropy calculation)
+#   - ctypes (Windows ANSI terminal color support)
+#
+# No external pip packages, paid APIs, or cloud services are required.
+# Minimum required Python version: Python 3.8+
+# ==============================================================================

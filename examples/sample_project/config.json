@@ -1,0 +1,13 @@
+{
+  "app_name": "SampleFintechService",
+  "version": "1.2.0",
+  "database": {
+    "uri": "mongodb+srv://admin_cluster:SuperSecretP@ss99@cluster0.abcde.mongodb.net/production_db",
+    "timeout_ms": 5000
+  },
+  "cache": {
+    "host": "127.0.0.1",
+    "port": 6379,
+    "password": "placeholder_cache_pwd"
+  }
+}
