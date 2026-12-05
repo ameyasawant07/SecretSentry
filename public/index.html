@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SecretSentry — Code Secret Scanner</title>
+  <style>
+    :root {
+      --bg-primary: #0d1117;
+      --bg-secondary: #161b22;
+      --bg-card: #21262d;
+      --border: #30363d;
+      --text-main: #f0f6fc;
+      --text-muted: #8b949e;
+      --crit: #f85149;
+      --high: #ff7b72;
+      --med: #d29922;
+      --low: #58a6ff;
+      --ok: #3fb950;
+      --accent: #238636;
+      --accent-hover: #2ea043;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-primary);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      padding: 24px;
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+
+    header.topbar {
+      background: linear-gradient(135deg, #161b22 0%, #1f242c 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .brand { display: flex; flex-direction: column; gap: 4px; }
+    .brand-title { font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .shield { color: var(--crit); }
+    .brand-sub { color: var(--text-muted); font-size: 13px; }
+
+    nav.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #30363d;
+      border-color: var(--low);
+      color: var(--low);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .notice {
+      background: rgba(88, 166, 255, 0.1);
+      border: 1px solid rgba(88, 166, 255, 0.35);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #c9d1d9;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 180px auto;
+      gap: 12px;
+      margin-bottom: 14px;
+      align-items: end;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    input[type="text"], select, textarea {
+      width: 100%;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+    textarea {
+      font-family: var(--font-mono);
+      min-height: 220px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--low);
+    }
+
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: #30363d; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: rgba(240, 246, 252, 0.15);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .file-label {
+      display: inline-block;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 9px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .file-label:hover { background: #30363d; }
+    #fileInput { display: none; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      border-top: 4px solid var(--border);
+    }
+    .stat-card.crit { border-top-color: var(--crit); }
+    .stat-card.high { border-top-color: var(--high); }
+    .stat-card.med { border-top-color: var(--med); }
+    .stat-card.low { border-top-color: var(--low); }
+    .stat-card.total { border-top-color: var(--ok); }
+    .stat-label { font-size: 11px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+    .stat-val { font-size: 30px; font-weight: 800; margin-top: 4px; }
+    .stat-card.crit .stat-val { color: var(--crit); }
+    .stat-card.high .stat-val { color: var(--high); }
+    .stat-card.med .stat-val { color: var(--med); }
+    .stat-card.low .stat-val { color: var(--low); }
+
+    .finding-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .finding-head {
+      background: var(--bg-card);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .finding-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .badge-critical { background: var(--crit); color: #fff; }
+    .badge-high { background: var(--high); color: #0d1117; }
+    .badge-medium { background: var(--med); color: #0d1117; }
+    .badge-low { background: var(--low); color: #0d1117; }
+    .rule-id { font-family: var(--font-mono); color: #79c0ff; font-size: 13px; font-weight: 600; }
+    .finding-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+    .meta-row { display: grid; grid-template-columns: 140px 1fr; gap: 10px; }
+    .meta-key { color: var(--text-muted); font-weight: 600; }
+    .secret-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      background: rgba(248, 81, 73, 0.15);
+      color: var(--high);
+      border: 1px solid rgba(248, 81, 73, 0.4);
+      padding: 2px 8px;
+      border-radius: 4px;
+      word-break: break-all;
+    }
+    pre.snippet {
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .clean-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--ok);
+      border-radius: 8px;
+      padding: 28px;
+      text-align: center;
+      color: var(--ok);
+    }
+    .error-box {
+      background: rgba(248, 81, 73, 0.12);
+      border: 1px solid var(--crit);
+      color: #ffb4ae;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+
+    table.rules-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.rules-table th, table.rules-table td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    table.rules-table th { color: var(--text-muted); font-size: 12px; text-transform: uppercase; }
+
+    .cli-pre {
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      overflow-x: auto;
+      margin: 12px 0;
+    }
+
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 12px; }
+      .controls-row { grid-template-columns: 1fr; }
+      .meta-row { grid-template-columns: 1fr; gap: 2px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-title">
+          <span class="shield">&#9873;</span>
+          <span>SecretSentry</span>
+        </div>
+        <div class="brand-sub">Code Secret Scanner &bull; Python Serverless Web UI &amp; Offline CLI</div>
+      </div>
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="scanner">Snippet Scanner</button>
+        <button class="tab-btn" data-tab="rules">Detection Rules</button>
+        <button class="tab-btn" data-tab="cli">Offline CLI Guide</button>
+      </nav>
+    </header>
+
+    <section id="tab-scanner" class="panel active">
+      <div class="notice">
+        <strong>How this works:</strong> Pasted snippets are analyzed by SecretSentry's Python serverless endpoint (<code>/api/scan</code>) and secrets are masked in the response. For sensitive production repositories, use the 100% offline CLI on your local machine.
+      </div>
+
+      <div class="card">
+        <div class="controls-row">
+          <div class="field">
+            <label for="filenameInput">Virtual Filename (context)</label>
+            <input type="text" id="filenameInput" value="app.py" placeholder="e.g. app.py, .env, config.json">
+          </div>
+          <div class="field">
+            <label for="severitySelect">Minimum Severity</label>
+            <select id="severitySelect">
+              <option value="LOW" selected>LOW (All)</option>
+              <option value="MEDIUM">MEDIUM+</option>
+              <option value="HIGH">HIGH+</option>
+              <option value="CRITICAL">CRITICAL Only</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="file-label" for="fileInput">Load Local File</label>
+            <input type="file" id="fileInput">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="codeInput">Source Code or Configuration Snippet (max 512 KB)</label>
+          <textarea id="codeInput" placeholder="Paste source code, .env configuration, or JSON config here to scan for exposed credentials..."></textarea>
+        </div>
+
+        <div class="btn-group">
+          <button id="scanBtn" class="btn btn-primary">Scan for Secrets</button>
+          <button id="sampleBtn" class="btn">Load Synthetic Sample</button>
+          <button id="clearBtn" class="btn">Clear</button>
+          <span id="statusText" style="font-size:13px;color:var(--text-muted);"></span>
+        </div>
+      </div>
+
+      <div id="errorContainer"></div>
+
+      <div id="resultsSection" style="display:none;">
+        <div class="summary-grid">
+          <div class="stat-card crit">
+            <div class="stat-label">Critical</div>
+            <div class="stat-val" id="countCrit">0</div>
+          </div>
+          <div class="stat-card high">
+            <div class="stat-label">High</div>
+            <div class="stat-val" id="countHigh">0</div>
+          </div>
+          <div class="stat-card med">
+            <div class="stat-label">Medium</div>
+            <div class="stat-val" id="countMed">0</div>
+          </div>
+          <div class="stat-card low">
+            <div class="stat-label">Low</div>
+            <div class="stat-val" id="countLow">0</div>
+          </div>
+          <div class="stat-card total">
+            <div class="stat-label">Total Findings</div>
+            <div class="stat-val" id="countTotal">0</div>
+          </div>
+        </div>
+
+        <div id="findingsList"></div>
+      </div>
+    </section>
+
+    <section id="tab-rules" class="panel">
+      <div class="card">
+        <div class="controls-row" style="grid-template-columns: 1fr auto;">
+          <div class="field">
+            <label for="ruleSearch">Filter Detection Rules</label>
+            <input type="text" id="ruleSearch" placeholder="Search by rule ID, category, severity, or name...">
+          </div>
+          <div style="font-size:13px;color:var(--text-muted);" id="rulesCount">Loading rules...</div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="rules-table">
+            <thead>
+              <tr>
+                <th>Rule ID</th>
+                <th>Severity</th>
+                <th>Category</th>
+                <th>Rule &amp; Description</th>
+              </tr>
+            </thead>
+            <tbody id="rulesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-cli" class="panel">
+      <div class="card">
+        <h2 style="font-size:18px;margin-bottom:10px;">Run SecretSentry 100% Offline via CLI</h2>
+        <p style="color:var(--text-muted);font-size:14px;">
+          SecretSentry requires zero external packages and runs on Python 3.8+ standard library. Clone the repository to scan entire directories locally without sending code over the network.
+        </p>
+        <pre class="cli-pre">git clone https://github.com/ameyasawant07/SecretSentry.git
+cd SecretSentry
+python secretsentry.py scan ./examples/sample_project
+python secretsentry.py scan ./my_project --severity HIGH --output report.html</pre>
+        <p style="color:var(--text-muted);font-size:13px;">
+          Run automated test suite: <code>python -m unittest discover -s tests -v</code>
+        </p>
+      </div>
+    </section>
+
+    <footer>
+      SecretSentry v1.0.0 &bull; Zero-Dependency Python Secret Scanner &bull; MIT License
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const panels = document.querySelectorAll('.panel');
+      let rulesLoaded = false;
+      let cachedRules = [];
+
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          tabBtns.forEach((b) => b.classList.remove('active'));
+          panels.forEach((p) => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('tab-' + target).classList.add('active');
+          if (target === 'rules' && !rulesLoaded) {
+            loadRules();
+          }
+        });
+      });
+
+      const scanBtn = document.getElementById('scanBtn');
+      const sampleBtn = document.getElementById('sampleBtn');
+      const clearBtn = document.getElementById('clearBtn');
+      const fileInput = document.getElementById('fileInput');
+      const codeInput = document.getElementById('codeInput');
+      const filenameInput = document.getElementById('filenameInput');
+      const severitySelect = document.getElementById('severitySelect');
+      const statusText = document.getElementById('statusText');
+      const errorContainer = document.getElementById('errorContainer');
+      const resultsSection = document.getElementById('resultsSection');
+      const findingsList = document.getElementById('findingsList');
+
+      function showError(msg) {
+        errorContainer.innerHTML = '';
+        if (!msg) return;
+        const box = document.createElement('div');
+        box.className = 'error-box';
+        box.textContent = msg;
+        errorContainer.appendChild(box);
+      }
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        filenameInput.value = file.name;
+        const reader = new FileReader();
+        reader.onload = () => {
+          codeInput.value = String(reader.result || '');
+        };
+        reader.readAsText(file);
+      });
+
+      sampleBtn.addEventListener('click', () => {
+        filenameInput.value = 'demo_config.py';
+        const lines = [
+          '# Synthetic demo configuration (safe placeholders + mock secrets)',
+          'AWS_ACCESS_KEY_ID = "' + ['AKIA', 'IOSFODNN7EXAMPLE'].join('') + '"',
+          'GITHUB_TOKEN = "' + ['ghp_', 'ABC1234567890abcdefghijklmnopqrstuvwx'].join('') + '"',
+          'MONGO_URI = "' + ['mongodb+srv://', 'demo_user:MockPass99@cluster0.example.net/app'].join('') + '"',
+          'API_KEY = "' + ['ak_', '9xKmP8vL2qR5tY7wZ4nB6cV1mQ3'].join('') + '"',
+          'PLACEHOLDER_KEY = "your_api_key_here"'
+        ];
+        codeInput.value = lines.join('\n');
+        showError('');
+      });
+
+      clearBtn.addEventListener('click', () => {
+        codeInput.value = '';
+        resultsSection.style.display = 'none';
+        findingsList.innerHTML = '';
+        statusText.textContent = '';
+        showError('');
+      });
+
+      function createMetaRow(label, valueNode) {
+        const row = document.createElement('div');
+        row.className = 'meta-row';
+        const keyEl = document.createElement('div');
+        keyEl.className = 'meta-key';
+        keyEl.textContent = label;
+        const valEl = document.createElement('div');
+        valEl.appendChild(valueNode);
+        row.appendChild(keyEl);
+        row.appendChild(valEl);
+        return row;
+      }
+
+      function renderFindings(data) {
+        const summary = data.summary || {};
+        document.getElementById('countCrit').textContent = String(summary.critical || 0);
+        document.getElementById('countHigh').textContent = String(summary.high || 0);
+        document.getElementById('countMed').textContent = String(summary.medium || 0);
+        document.getElementById('countLow').textContent = String(summary.low || 0);
+        document.getElementById('countTotal').textContent = String(summary.total_findings || 0);
+        statusText.textContent = 'Scanned in ' + String(data.duration_seconds || 0) + 's';
+
+        findingsList.innerHTML = '';
+        const items = data.findings || [];
+        if (items.length === 0) {
+          const clean = document.createElement('div');
+          clean.className = 'clean-box';
+          clean.textContent = 'Clean Scan: No exposed credentials or secrets detected.';
+          findingsList.appendChild(clean);
+          resultsSection.style.display = 'block';
+          return;
+        }
+
+        items.forEach((f, idx) => {
+          const card = document.createElement('div');
+          card.className = 'finding-card';
+
+          const head = document.createElement('div');
+          head.className = 'finding-head';
+
+          const left = document.createElement('div');
+          left.className = 'finding-left';
+
+          const num = document.createElement('span');
+          num.style.color = 'var(--text-muted)';
+          num.style.fontWeight = '700';
+          num.textContent = '#' + String(idx + 1).padStart(3, '0');
+
+          const badge = document.createElement('span');
+          const sev = String(f.severity || 'LOW');
+          badge.className = 'badge badge-' + sev.toLowerCase();
+          badge.textContent = sev;
+
+          const ruleId = document.createElement('span');
+          ruleId.className = 'rule-id';
+          ruleId.textContent = f.rule_id || '';
+
+          const ruleName = document.createElement('strong');
+          ruleName.textContent = f.rule_name || '';
+
+          left.appendChild(num);
+          left.appendChild(badge);
+          left.appendChild(ruleId);
+          left.appendChild(ruleName);
+
+          const cat = document.createElement('span');
+          cat.style.fontSize = '12px';
+          cat.style.color = 'var(--text-muted)';
+          cat.textContent = (f.category || '') + ' (Line ' + String(f.line_number || 1) + ')';
+
+          head.appendChild(left);
+          head.appendChild(cat);
+
+          const body = document.createElement('div');
+          body.className = 'finding-body';
+
+          const maskedPill = document.createElement('span');
+          maskedPill.className = 'secret-pill';
+          maskedPill.textContent = f.masked_secret || '';
+          body.appendChild(createMetaRow('Masked Secret:', maskedPill));
+
+          const pre = document.createElement('pre');
+          pre.className = 'snippet';
+          pre.textContent = f.masked_line || '';
+          body.appendChild(createMetaRow('Code Context:', pre));
+
+          const expl = document.createElement('span');
+          expl.style.color = 'var(--text-muted)';
+          expl.textContent = f.explanation || '';
+          body.appendChild(createMetaRow('Analysis:', expl));
+
+          const rem = document.createElement('span');
+          rem.style.color = 'var(--ok)';
+          rem.textContent = f.remediation || '';
+          body.appendChild(createMetaRow('Remediation:', rem));
+
+          card.appendChild(head);
+          card.appendChild(body);
+          findingsList.appendChild(card);
+        });
+
+        resultsSection.style.display = 'block';
+      }
+
+      scanBtn.addEventListener('click', async () => {
+        const content = codeInput.value;
+        if (!content.trim()) {
+          showError('Please paste code or load a sample snippet before scanning.');
+          return;
+        }
+        showError('');
+        scanBtn.disabled = true;
+        statusText.textContent = 'Scanning...';
+
+        try {
+          const resp = await fetch('/api/scan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              content: content,
+              filename: filenameInput.value || 'snippet.txt',
+              severity: severitySelect.value || 'LOW'
+            })
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            showError(data.error || 'Scan failed with HTTP ' + resp.status);
+            statusText.textContent = '';
+          } else {
+            renderFindings(data);
+          }
+        } catch (err) {
+          showError('Unable to reach /api/scan endpoint: ' + String(err));
+          statusText.textContent = '';
+        } finally {
+          scanBtn.disabled = false;
+        }
+      });
+
+      function renderRules(filterText) {
+        const q = (filterText || '').toLowerCase().trim();
+        const tbody = document.getElementById('rulesBody');
+        tbody.innerHTML = '';
+        const filtered = cachedRules.filter((r) => {
+          if (!q) return true;
+          return (
+            r.rule_id.toLowerCase().includes(q) ||
+            r.name.toLowerCase().includes(q) ||
+            r.category.toLowerCase().includes(q) ||
+            r.severity.toLowerCase().includes(q) ||
+            r.description.toLowerCase().includes(q)
+          );
+        });
+
+        document.getElementById('rulesCount').textContent = filtered.length + ' of ' + cachedRules.length + ' rules';
+
+        filtered.forEach((r) => {
+          const tr = document.createElement('tr');
+
+          const tdId = document.createElement('td');
+          tdId.className = 'rule-id';
+          tdId.textContent = r.rule_id;
+
+          const tdSev = document.createElement('td');
+          const badge = document.createElement('span');
+          badge.className = 'badge badge-' + r.severity.toLowerCase();
+          badge.textContent = r.severity;
+          tdSev.appendChild(badge);
+
+          const tdCat = document.createElement('td');
+          tdCat.textContent = r.category;
+
+          const tdDesc = document.createElement('td');
+          const title = document.createElement('strong');
+          title.textContent = r.name;
+          const desc = document.createElement('div');
+          desc.style.color = 'var(--text-muted)';
+          desc.style.fontSize = '12px';
+          desc.textContent = r.description;
+          tdDesc.appendChild(title);
+          tdDesc.appendChild(desc);
+
+          tr.appendChild(tdId);
+          tr.appendChild(tdSev);
+          tr.appendChild(tdCat);
+          tr.appendChild(tdDesc);
+          tbody.appendChild(tr);
+        });
+      }
+
+      async function loadRules() {
+        try {
+          const resp = await fetch('/api/rules');
+          const data = await resp.json();
+          cachedRules = data.rules || [];
+          rulesLoaded = true;
+          renderRules('');
+        } catch (err) {
+          document.getElementById('rulesCount').textContent = 'Failed to load rules';
+        }
+      }
+
+      document.getElementById('ruleSearch').addEventListener('input', (e) => {
+        renderRules(e.target.value);
+      });
+    })();
+  </script>
+</body>
+</html>
