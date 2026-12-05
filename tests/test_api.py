@@ -1,5 +1,5 @@
 """
-Unit and HTTP integration tests for SecretSentry Vercel serverless API endpoints.
+Unit and HTTP integration tests for SecretSentry Vercel serverless entrypoint.
 """
 
 import json
@@ -10,21 +10,32 @@ import urllib.request
 from http.server import HTTPServer
 from pathlib import Path
 
-from api.rules import handler as rules_handler
-from api.scan import handler as scan_handler
+from api.index import handler
 
 
 class TestServerlessAPI(unittest.TestCase):
     @staticmethod
-    def _start_server(req_handler):
-        server = HTTPServer(("127.0.0.1", 0), req_handler)
+    def _start_server():
+        server = HTTPServer(("127.0.0.1", 0), handler)
         port = server.server_address[1]
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         return server, port
 
+    def test_root_serves_web_ui(self):
+        server, port = self._start_server()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/") as resp:
+                self.assertEqual(resp.status, 200)
+                body = resp.read().decode("utf-8")
+                self.assertIn("SecretSentry", body)
+                self.assertIn("/api/scan", body)
+        finally:
+            server.shutdown()
+            server.server_close()
+
     def test_rules_get_endpoint(self):
-        server, port = self._start_server(rules_handler)
+        server, port = self._start_server()
         try:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/rules") as resp:
                 self.assertEqual(resp.status, 200)
@@ -36,7 +47,7 @@ class TestServerlessAPI(unittest.TestCase):
             server.server_close()
 
     def test_scan_get_health(self):
-        server, port = self._start_server(scan_handler)
+        server, port = self._start_server()
         try:
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/scan") as resp:
                 self.assertEqual(resp.status, 200)
@@ -48,7 +59,7 @@ class TestServerlessAPI(unittest.TestCase):
             server.server_close()
 
     def test_scan_post_detects_and_masks_secrets(self):
-        server, port = self._start_server(scan_handler)
+        server, port = self._start_server()
         try:
             payload = {
                 "filename": "config.py",
@@ -78,7 +89,7 @@ class TestServerlessAPI(unittest.TestCase):
             server.server_close()
 
     def test_scan_post_severity_filter(self):
-        server, port = self._start_server(scan_handler)
+        server, port = self._start_server()
         try:
             payload = {
                 "filename": "app.py",
@@ -99,7 +110,7 @@ class TestServerlessAPI(unittest.TestCase):
             server.server_close()
 
     def test_scan_post_validation_errors(self):
-        server, port = self._start_server(scan_handler)
+        server, port = self._start_server()
         try:
             req = urllib.request.Request(
                 f"http://127.0.0.1:{port}/api/scan",
@@ -115,12 +126,24 @@ class TestServerlessAPI(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
-    def test_public_html_and_vercel_config_exist(self):
+    def test_unknown_route_returns_404(self):
+        server, port = self._start_server()
+        try:
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/api/does-not-exist")
+            self.assertEqual(ctx.exception.code, 404)
+            ctx.exception.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_vercel_configs_exist(self):
         root = Path(__file__).resolve().parent.parent
+        self.assertTrue((root / "pyproject.toml").is_file())
         self.assertTrue((root / "vercel.json").is_file())
         self.assertTrue((root / "public" / "index.html").is_file())
-        vercel_cfg = json.loads((root / "vercel.json").read_text(encoding="utf-8"))
-        self.assertEqual(vercel_cfg["outputDirectory"], "public")
+        pyproject_text = (root / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn('entrypoint = "api.index:handler"', pyproject_text)
 
 
 if __name__ == "__main__":

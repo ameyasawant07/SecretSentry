@@ -1,6 +1,7 @@
 """
-SecretSentry - Vercel Serverless Scan Endpoint (/api/scan)
-Uses Python's built-in http.server.BaseHTTPRequestHandler (zero external dependencies).
+SecretSentry - Unified Vercel Python Serverless Entrypoint (api.index:handler)
+Handles /api/scan, /api/rules, and fallback serving for / (public/index.html)
+using only Python's standard library.
 """
 
 import json
@@ -9,27 +10,63 @@ import time
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Any, Dict
+from urllib.parse import urlparse
 
-# Ensure project root is importable on Vercel and locally
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from scanner.detection_engine import DetectionEngine
+from scanner.patterns import ALL_RULES
 from scanner.severity import Severity
 
-MAX_BODY_BYTES = 512 * 1024  # 512 KB snippet limit for serverless endpoint
+MAX_BODY_BYTES = 512 * 1024  # 512 KB snippet limit
+PUBLIC_INDEX_PATH = ROOT_DIR / "public" / "index.html"
 
 
-def _send_json(req_handler: BaseHTTPRequestHandler, status_code: int, payload: Dict[str, Any]) -> None:
+def _send_json(
+    req_handler: BaseHTTPRequestHandler,
+    status_code: int,
+    payload: Dict[str, Any],
+    cache_control: str = "no-store",
+) -> None:
     """Serialize payload as UTF-8 JSON and write HTTP response."""
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     req_handler.send_response(status_code)
     req_handler.send_header("Content-Type", "application/json; charset=utf-8")
     req_handler.send_header("Content-Length", str(len(body)))
-    req_handler.send_header("Cache-Control", "no-store")
+    req_handler.send_header("Cache-Control", cache_control)
     req_handler.end_headers()
     req_handler.wfile.write(body)
+
+
+def _send_html(req_handler: BaseHTTPRequestHandler, html_bytes: bytes) -> None:
+    """Write HTML response."""
+    req_handler.send_response(200)
+    req_handler.send_header("Content-Type", "text/html; charset=utf-8")
+    req_handler.send_header("Content-Length", str(len(html_bytes)))
+    req_handler.end_headers()
+    req_handler.wfile.write(html_bytes)
+
+
+def get_rules_payload() -> Dict[str, Any]:
+    """Serialize registered detection rules into a JSON-friendly structure."""
+    rules_list = [
+        {
+            "rule_id": r.rule_id,
+            "name": r.name,
+            "category": r.category,
+            "severity": r.severity.value,
+            "description": r.description,
+            "remediation": r.remediation,
+        }
+        for r in ALL_RULES
+    ]
+    return {
+        "tool": {"name": "SecretSentry", "version": "1.0.0"},
+        "total_rules": len(rules_list),
+        "rules": rules_list,
+    }
 
 
 def process_scan_request(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -77,27 +114,50 @@ def process_scan_request(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 
 class handler(BaseHTTPRequestHandler):
-    """Vercel Python serverless handler for /api/scan."""
+    """Vercel Python serverless handler."""
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         """Suppress default stderr access logging in serverless/test runs."""
         return
 
     def do_GET(self) -> None:
-        _send_json(
-            self,
-            200,
-            {
-                "status": "ok",
-                "tool": "SecretSentry",
-                "version": "1.0.0",
-                "endpoint": "/api/scan",
-                "method": "POST",
-                "usage": {"content": "source text", "filename": "app.py", "severity": "LOW"},
-            },
-        )
+        route = urlparse(self.path).path.rstrip("/") or "/"
+
+        if route in {"/", "/index.html"}:
+            if PUBLIC_INDEX_PATH.is_file():
+                _send_html(self, PUBLIC_INDEX_PATH.read_bytes())
+            else:
+                _send_json(self, 404, {"error": "Web UI index.html not found."})
+            return
+
+        if route == "/api/rules":
+            _send_json(self, 200, get_rules_payload(), cache_control="public, max-age=300")
+            return
+
+        if route in {"/api", "/api/index", "/api/scan", "/api/health"}:
+            _send_json(
+                self,
+                200,
+                {
+                    "status": "ok",
+                    "tool": "SecretSentry",
+                    "version": "1.0.0",
+                    "endpoints": {
+                        "scan": "POST /api/scan",
+                        "rules": "GET /api/rules",
+                    },
+                },
+            )
+            return
+
+        _send_json(self, 404, {"error": f"Unknown route: {route}"})
 
     def do_POST(self) -> None:
+        route = urlparse(self.path).path.rstrip("/") or "/"
+        if route not in {"/api/scan", "/api/index"}:
+            _send_json(self, 404, {"error": f"POST not supported on route: {route}"})
+            return
+
         try:
             content_length = int(self.headers.get("Content-Length", "0"))
         except ValueError:

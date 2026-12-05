@@ -1,0 +1,9 @@
+[project]
+name = "secretsentry"
+version = "1.0.0"
+description = "SecretSentry - Offline Code Secret Scanner CLI and Serverless Web UI"
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.vercel]
+entrypoint = "api.index:handler"
