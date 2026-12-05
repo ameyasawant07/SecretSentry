@@ -1,10 +1,11 @@
 # 🛡️ SecretSentry — Code Secret Scanner
 
-> **A completely free, 100% offline security tool that scans your code to find accidentally exposed passwords, API keys, database credentials, and private tokens before you upload them to GitHub.**
+> **A Completely free, 100% offline security tool that scans your code to find accidentally exposed passwords, API keys, database credentials, and private tokens before you upload them to GitHub.**
 
 ---
 
 ## 📌 Table of Contents
+
 1. [What is SecretSentry?](#-what-is-secretsentry)
 2. [Why Do You Need This?](#-why-do-you-need-this)
 3. [The Zero-Cost Guarantee (₹0 / $0)](#-the-zero-cost-guarantee-0--0)
@@ -58,6 +59,7 @@ SecretSentry has a **100% zero-budget policy**:
 Here is a simple, real-world example of how SecretSentry works.
 
 ### Step 1: Imagine you have a file named `my_app.py`
+
 ```python
 import os
 
@@ -74,18 +76,20 @@ def start():
 ```
 
 ### Step 2: Run SecretSentry in your terminal
+
 ```bash
 python secretsentry.py scan my_app.py
 ```
 
 ### Step 3: SecretSentry shows you this result:
+
 ```text
-  ____                 _   ____             _              
- / ___|  ___  ___ _ __| |_/ ___|  ___ _ __ | |_ _ __ _   _ 
+  ____                 _   ____             _
+ / ___|  ___  ___ _ __| |_/ ___|  ___ _ __ | |_ _ __ _   _
  \___ \ / _ \/ __| '__| __\___ \ / _ \ '_ \| __| '__| | | |
   ___) |  __/ (__| |  | |_ ___) |  __/ | | | |_| |  | |_| |
  |____/ \___|\___|_|   \__|____/ \___|_| |_|\__|_|   \__, |
-                                                     |___/ 
+                                                     |___/
   SecretSentry v1.0.0 - Offline Code Secret Scanner (Zero-Cost Security)
 
 [*] Initiating scan on: my_app.py
@@ -130,6 +134,7 @@ POTENTIAL EXPOSED SECRETS IDENTIFIED:
 ```
 
 ### What happened here?
+
 1. SecretSentry instantly identified the **AWS Access Key ID**, the **AWS Secret Key**, and the **GitHub Token**.
 2. It **safely masked** the secrets with asterisks (`*`) so no one looking at your screen can read them.
 3. It **smartly ignored** `"your_api_key_here"` because it recognized it as an obvious dummy placeholder!
@@ -141,11 +146,13 @@ POTENTIAL EXPOSED SECRETS IDENTIFIED:
 You only need **Python 3.8 or higher** installed.
 
 ### 1. Check Python version
+
 ```bash
 python --version
 ```
 
 ### 2. Run a scan immediately
+
 ```bash
 # Scan any folder or project
 python secretsentry.py scan ./my_project
@@ -160,20 +167,20 @@ That's it! No `pip install` commands are needed.
 
 ## 📋 Command Cheat Sheet
 
-| Task | Command |
-|---|---|
-| **View Help & Manual** | `python secretsentry.py --help` |
-| **Check Tool Version** | `python secretsentry.py --version` |
-| **List All 32 Secret Rules** | `python secretsentry.py list-rules` |
-| **Scan an Entire Directory** | `python secretsentry.py scan ./my_code` |
-| **Scan a Single File** | `python secretsentry.py scan ./app.py` |
-| **Only Show Dangerous Secrets** | `python secretsentry.py scan ./my_code --severity HIGH` |
-| **Generate a Visual HTML Dashboard** | `python secretsentry.py scan ./my_code --output report.html` |
-| **Generate a JSON Report** | `python secretsentry.py scan ./my_code --output report.json` |
-| **Generate a Plain Text Report** | `python secretsentry.py scan ./my_code --output report.txt` |
-| **Exclude Folders** | `python secretsentry.py scan ./my_code --exclude test_data,build` |
-| **Scan Specific Extensions Only** | `python secretsentry.py scan ./my_code --extensions .py,.js,.env` |
-| **Run All 47 Automated Tests** | `python -m unittest discover -s tests -v` |
+| Task                                 | Command                                                           |
+| ------------------------------------ | ----------------------------------------------------------------- |
+| **View Help & Manual**               | `python secretsentry.py --help`                                   |
+| **Check Tool Version**               | `python secretsentry.py --version`                                |
+| **List All 32 Secret Rules**         | `python secretsentry.py list-rules`                               |
+| **Scan an Entire Directory**         | `python secretsentry.py scan ./my_code`                           |
+| **Scan a Single File**               | `python secretsentry.py scan ./app.py`                            |
+| **Only Show Dangerous Secrets**      | `python secretsentry.py scan ./my_code --severity HIGH`           |
+| **Generate a Visual HTML Dashboard** | `python secretsentry.py scan ./my_code --output report.html`      |
+| **Generate a JSON Report**           | `python secretsentry.py scan ./my_code --output report.json`      |
+| **Generate a Plain Text Report**     | `python secretsentry.py scan ./my_code --output report.txt`       |
+| **Exclude Folders**                  | `python secretsentry.py scan ./my_code --exclude test_data,build` |
+| **Scan Specific Extensions Only**    | `python secretsentry.py scan ./my_code --extensions .py,.js,.env` |
+| **Run All 47 Automated Tests**       | `python -m unittest discover -s tests -v`                         |
 
 ---
 
@@ -181,12 +188,12 @@ That's it! No `pip install` commands are needed.
 
 Every finding is labeled with one of 4 severity levels:
 
-| Level | Color | What It Means | Examples |
-|---|---|---|---|
-| **CRITICAL** | 🟣 Purple / Magenta | **Highest danger.** Anyone with this can take complete control of your system. | Unencrypted RSA/SSH private keys, AWS secret access keys |
-| **HIGH** | 🔴 Red | **Direct risk.** Grants access to cloud accounts, databases, or code repos. | AWS Access Keys, Google Cloud API Keys, GitHub Tokens, MongoDB passwords |
-| **MEDIUM** | 🟡 Yellow | **Moderate risk.** Sensitive assignments that should not be public. | Generic API keys, hardcoded passwords, client secrets |
-| **LOW** | 🔵 Blue | **Suspicious pattern.** Requires a human to take a quick look. | Test tokens, suspicious high-randomness variables |
+| Level        | Color               | What It Means                                                                  | Examples                                                                 |
+| ------------ | ------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| **CRITICAL** | 🟣 Purple / Magenta | **Highest danger.** Anyone with this can take complete control of your system. | Unencrypted RSA/SSH private keys, AWS secret access keys                 |
+| **HIGH**     | 🔴 Red              | **Direct risk.** Grants access to cloud accounts, databases, or code repos.    | AWS Access Keys, Google Cloud API Keys, GitHub Tokens, MongoDB passwords |
+| **MEDIUM**   | 🟡 Yellow           | **Moderate risk.** Sensitive assignments that should not be public.            | Generic API keys, hardcoded passwords, client secrets                    |
+| **LOW**      | 🔵 Blue             | **Suspicious pattern.** Requires a human to take a quick look.                 | Test tokens, suspicious high-randomness variables                        |
 
 ---
 
@@ -243,13 +250,15 @@ Nobody likes a security tool that complains about fake or harmless text. SecretS
 ## 📊 Visual HTML Security Report
 
 When you run:
+
 ```bash
 python secretsentry.py scan ./examples/sample_project --output report.html
 ```
 
-SecretSentry creates a standalone HTML file (`report.html`). 
+SecretSentry creates a standalone HTML file (`report.html`).
 
 ### Why is this HTML report special?
+
 - **100% Offline:** Contains pure, self-contained CSS and JavaScript. It does not load external fonts, libraries, or CDNs.
 - **Interactive:** Includes clickable buttons to filter by severity (Critical, High, Medium, Low) and an instant search bar.
 - **Safe:** All code snippets and file paths are escaped (`html.escape`) to prevent any security risks.
@@ -262,11 +271,13 @@ SecretSentry creates a standalone HTML file (`report.html`).
 SecretSentry includes **47 automated unit and integration tests** verifying every rule, filter, and report format.
 
 To run the test suite:
+
 ```bash
 python -m unittest discover -s tests -v
 ```
 
 You will see:
+
 ```text
 test_aws_access_key_detection ... ok
 test_github_classic_token_detection ... ok
@@ -288,6 +299,7 @@ OK (100% Passing)
 You can publish SecretSentry to your own GitHub account for ₹0:
 
 1. **Open your terminal in the SecretSentry folder:**
+
    ```bash
    cd SecretSentry
    git init
